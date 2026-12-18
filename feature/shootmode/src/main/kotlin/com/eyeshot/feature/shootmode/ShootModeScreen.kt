@@ -175,9 +175,15 @@ fun ShootModeScreen(vm: ShootModeViewModel, navigator: Navigator) {
                     if (showLevel && roll != null) HorizonLevel(roll!!, Modifier.fillMaxSize())
                 }
             }
+            val hasReference = target?.hasReference == true
             val reference: @Composable (Modifier) -> Unit = { m ->
                 Box(m.clip(RoundedCornerShape(14.dp)).background(Color(0xFF0A0A0C))) {
-                    ReferenceLayer(refBitmap, target?.animation ?: AnimationKey.FRAME_WS, fill)
+                    if (hasReference) ReferenceLayer(refBitmap, target?.animation ?: AnimationKey.FRAME_WS, fill)
+                    else Text(
+                        "No reference — free framing",
+                        style = MaterialTheme.typography.bodySmall, color = EyeColors.Muted,
+                        modifier = Modifier.align(Alignment.Center).padding(12.dp),
+                    )
                     GridOverlay(grid, Modifier.fillMaxSize())
                     Text("REF", style = MaterialTheme.typography.labelSmall, color = EyeColors.Amber, modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
                 }
@@ -187,13 +193,13 @@ fun ShootModeScreen(vm: ShootModeViewModel, navigator: Navigator) {
                     ViewMode.REFERENCE -> reference(Modifier.fillMaxWidth().aspectRatio(aspect))
                     ViewMode.GHOST -> Box(Modifier.fillMaxWidth().aspectRatio(aspect).clipToBounds()) {
                         live(Modifier.fillMaxSize())
-                        Box(
+                        if (hasReference) Box(
                             Modifier.fillMaxSize()
                                 .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offsetX; translationY = offsetY }
                                 .alpha(opacity)
                                 .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); offsetX += drag.x; offsetY += drag.y } },
                         ) { ReferenceLayer(refBitmap, target?.animation ?: AnimationKey.FRAME_WS, fill) }
-                        MatchBadge(match, Modifier.align(Alignment.TopEnd).padding(8.dp))
+                        if (hasReference) MatchBadge(match, Modifier.align(Alignment.TopEnd).padding(8.dp))
                     }
                     ViewMode.SIDE_BY_SIDE -> {
                         if (maxWidth > 600.dp) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

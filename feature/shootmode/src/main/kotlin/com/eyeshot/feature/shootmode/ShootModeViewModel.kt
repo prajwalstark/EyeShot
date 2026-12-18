@@ -30,7 +30,10 @@ data class ShootTarget(
     val shot: DetectedShot?,
     val technique: ShotTechnique?,
     val isSample: Boolean,
-)
+) {
+    /** False for free framing: there is nothing to overlay or compare against, so no illustration stands in for one. */
+    val hasReference: Boolean get() = referencePath != null || shot != null || technique != null
+}
 
 enum class ViewMode(val label: String) { REFERENCE("Reference"), GHOST("Ghost overlay"), SIDE_BY_SIDE("Side by side") }
 
