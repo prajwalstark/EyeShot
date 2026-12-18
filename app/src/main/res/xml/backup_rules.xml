@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Projects and preferences are backed up; imported video copies, thumbnails and caches are not. -->
+<full-backup-content>
+    <exclude domain="file" path="imports/" />
+    <exclude domain="file" path="thumbnails/" />
+    <exclude domain="file" path="takes/" />
+    <exclude domain="file" path="exports/" />
+</full-backup-content>
