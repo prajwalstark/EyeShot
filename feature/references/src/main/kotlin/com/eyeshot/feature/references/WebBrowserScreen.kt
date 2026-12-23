@@ -57,6 +57,8 @@ fun WebBrowserScreen(vm: WebReferenceViewModel, site: ReferenceSite, startUrl: S
     var progress by remember { mutableIntStateOf(0) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    /** The page never arrived, so WebView shows its own error page. That page and its title aren't the site's. */
+    var unreachable by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var fullscreen by remember { mutableStateOf<Pair<View, WebChromeClient.CustomViewCallback>?>(null) }
     var pendingDownload by remember { mutableStateOf<PendingDownload?>(null) }
@@ -94,13 +96,14 @@ fun WebBrowserScreen(vm: WebReferenceViewModel, site: ReferenceSite, startUrl: S
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 loadError = null
+                unreachable = false
                 currentUrl = url
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 currentUrl = url
                 canGoBack = view.canGoBack()
-                view.title?.let { pageTitle = it }
+                if (!unreachable) view.title?.let { pageTitle = it }
             }
 
             // These sites change pages without reloading, so history updates are where the address changes.
@@ -110,7 +113,10 @@ fun WebBrowserScreen(vm: WebReferenceViewModel, site: ReferenceSite, startUrl: S
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) loadError = "Couldn't load ${site.displayName}: ${error.description}. Check your connection."
+                if (!request.isForMainFrame) return
+                unreachable = true
+                pageTitle = null
+                loadError = "Couldn't load ${site.displayName}: ${error.description}. Check your connection."
             }
 
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
@@ -121,7 +127,7 @@ fun WebBrowserScreen(vm: WebReferenceViewModel, site: ReferenceSite, startUrl: S
     val chrome = remember {
         object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) { progress = newProgress }
-            override fun onReceivedTitle(view: WebView, title: String?) { if (!title.isNullOrBlank()) pageTitle = title }
+            override fun onReceivedTitle(view: WebView, title: String?) { if (!title.isNullOrBlank() && !unreachable) pageTitle = title }
             override fun onShowCustomView(view: View, callback: CustomViewCallback) { fullscreen = view to callback }
             override fun onHideCustomView() { fullscreen = null }
         }
@@ -157,13 +163,16 @@ fun WebBrowserScreen(vm: WebReferenceViewModel, site: ReferenceSite, startUrl: S
                 )
             },
             snackbarHost = { SnackbarHost(snackbar) },
-            floatingActionButton = {
-                if (fullscreen == null) ExtendedFloatingActionButton(
+            // Docked below the page, so it never covers the site's own buttons, such as cookie choices.
+            bottomBar = {
+                if (fullscreen == null) Button(
                     onClick = { showRecreate = true },
-                    icon = { Icon(Icons.Rounded.AutoAwesomeMotion, null) },
-                    text = { Text("Recreate this shot") },
-                    containerColor = EyeColors.Amber, contentColor = Color.Black,
-                )
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp),
+                ) {
+                    Icon(Icons.Rounded.AutoAwesomeMotion, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Recreate this shot")
+                }
             },
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).imePadding()) {
@@ -200,6 +209,7 @@ fun WebBrowserScreen(vm: WebReferenceViewModel, site: ReferenceSite, startUrl: S
                             webView = this
                         }
                     },
+                    update = { it.visibility = if (unreachable) View.INVISIBLE else View.VISIBLE },
                     onRelease = { it.stopLoading(); it.destroy() },
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )

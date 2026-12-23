@@ -216,9 +216,8 @@ object TakeComparator {
             }
             fun pct(v: Double) = "${(v * 100).roundToInt()}% of frame/s"
             add(MetricComparison("Movement speed", pct(os), pct(ts), verdict, "${f1(ratio)}× the original"), 2.0)
-            val change = if (ratio > 1) "slower" else "faster"
-            val amount = if (ratio > 1) ((1 - 1 / ratio) * 100).roundToInt() else ((1 / max(ratio, 0.05) - 1) * 100).roundToInt().coerceAtMost(300)
-            suggest(verdict, 2, "Move about $amount% $change",
+            val title = if (ratio > 1) "Move about ${((1 - 1 / ratio) * 100).roundToInt()}% slower" else "Move about ${f1((1 / ratio).coerceAtMost(10.0))}× as fast"
+            suggest(verdict, 2, title,
                 "Your move was ${f1(ratio)}× the original's speed. Spread the same move over about ${f1(original.durationMs / 1000.0)} s, like the original." +
                     if (camera.horizontalFovDegrees >= 100 && ratio > 1) " Wide lenses make movement look faster, so go gentler than feels natural." else "")
         }

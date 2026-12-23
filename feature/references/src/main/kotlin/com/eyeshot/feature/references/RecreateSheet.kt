@@ -90,7 +90,7 @@ fun RecreateSheet(vm: WebReferenceViewModel, page: PageInfo, techniqueHint: Stri
             }
 
             MessageBanner(
-                "EyeShot matched this from the page's address and title only. It hasn't analysed the clip. For a shot-by-shot match, " +
+                (if (matches.isEmpty()) "" else "EyeShot matched this from the page's address and title only. ") + "It hasn't analysed the clip. For a shot-by-shot match, " +
                     "download the clip where the site offers it, or import your own copy in Recreate.",
                 color = EyeColors.Info, icon = Icons.Rounded.Info,
             )

@@ -51,32 +51,33 @@ Two Robolectric limitations to know about:
   "Allow camera" fallback, and video playback is not exercised.
 - Infinite animations are paused, so previews appear as single frames.
 
-## What has NOT been verified (needs a real device)
+## Checked on a phone
 
-There was no physical device or hardware-accelerated emulator in the build environment. The
-following paths compile and pass lint, but they have **not been run on Android hardware**:
+Run by hand on a Galaxy S23 Ultra (Android 16), with a synthetic test clip made for this purpose:
 
-1. **Video analysis end to end:**
-   - The MediaCodec YUV decode path (`CodecFrameSequence`) and its `MediaMetadataRetriever` fallback.
-   - OpenCV native loading (`OpenCVLoader.initLocal()`). Block matching is the fallback if it fails.
-   - The WorkManager foreground worker and its notification.
+- **Analysis end to end:** Photo Picker import, MediaCodec decoding, OpenCV optical flow and the
+  background worker. The 4 shots of the clip were found with cuts at 3.0, 6.0 and 8.5 s, as made. The
+  status ends on *Analysed*, and hard cuts are not labelled as zooms.
+- **Web references:** EyeCannndy, Melies and Film Vibes load in the in-app browser. From EyeCannndy's
+  Dolly page, *Recreate this shot* matched Dolly In, showed settings, added the shot to *Web
+  recreations* and opened Shoot Mode.
+- **Compare my take:** a take made at 0.4× the original's speed, darker, with 2 s of stillness at each
+  end. It was measured at 0.4×, reported as darker (+0.9 EV suggested), and the still parts were left
+  out. Both clips play side by side.
+- CameraX preview and still capture in Shoot Mode.
 
-   The algorithms themselves are unit-tested on synthetic frames. Their accuracy on real footage has
-   not been measured.
-2. **Media3 playback** in the reference breakdown, and seeking from the timeline.
-3. **CameraX** preview, still capture, and reading back the preview bitmap for live composition
-   matching.
+## What has NOT been verified
+
+1. **Accuracy on real footage.** Movement, framing and comparison results have only been checked
+   against synthetic clips.
+2. Downloads from Film Vibes, and analysing a clip downloaded there.
+3. The `MediaMetadataRetriever` and block-matching fallbacks on a phone.
 4. **Bluetooth link to Osmo Action 5 Pro.** The protocol encoding matches DJI's published example
    exactly. The scan, GATT, MTU, handshake and status flow has never been run against a camera. It
    is labelled *Experimental* in the app.
-5. Photo Picker and SAF import, persisted URI permissions, the consented HTTP download, PDF export
-   and the FileProvider share sheet.
+5. The consented HTTP download, PDF export and the FileProvider share sheet.
 6. TextToSpeech voice guidance and haptics.
-7. **Web references:** whether the three sites load and play in the in-app browser, and Film Vibes
-   downloads.
-8. **Compare my take** with real footage: measuring a recorded clip, and playing both videos together.
-   The comparison rules are unit-tested on made-up measurements only.
-9. Release (R8-minified) behaviour. Keep rules for OpenCV, LiteRT, serialization and navigation
+7. Release (R8-minified) behaviour. Keep rules for OpenCV, LiteRT, serialization and navigation
    routes are in `app/proguard-rules.pro`.
 
 ## Manual test plan (on a device)
