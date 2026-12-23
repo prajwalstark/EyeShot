@@ -7,11 +7,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -101,6 +104,19 @@ fun ExploreScreen(state: ExploreState, vm: ExploreViewModel, navigator: Navigato
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            if (state.query.isBlank() && state.category == null) item(key = "web_refs") {
+                GlassCard(Modifier.fillMaxWidth().padding(top = 12.dp), onClick = { navigator.navigate(Route.WebReferences()) }, highlight = true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.TravelExplore, null, tint = EyeColors.Amber)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Real film examples", style = MaterialTheme.typography.titleMedium)
+                            Text("Browse EyeCannndy, Melies and Film Vibes, then recreate a shot with your camera", style = MaterialTheme.typography.bodySmall, color = EyeColors.Muted)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, null, tint = EyeColors.Muted)
+                    }
+                }
+            }
             if (!state.loading && state.results.isEmpty()) item {
                 EmptyState("No matches", "Try a broader word like \"move\", \"low\" or \"night\", or clear the filters.", icon = Icons.Rounded.SearchOff)
             }

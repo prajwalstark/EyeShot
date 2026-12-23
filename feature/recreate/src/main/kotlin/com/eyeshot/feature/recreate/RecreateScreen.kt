@@ -94,6 +94,12 @@ fun NavGraphBuilder.recreateScreens(navigator: Navigator) {
         val vm: ShotDetailViewModel = viewModel(key = "shot_$id") { ShotDetailViewModel(graph, id) }
         ShotDetailScreen(vm, navigator)
     }
+    composable<Route.VideoCompare> { entry ->
+        val r = entry.toRoute<Route.VideoCompare>()
+        val graph = rememberAppGraph()
+        val vm: VideoCompareViewModel = viewModel { VideoCompareViewModel(graph, r.itemId, r.shotId, r.techniqueId) }
+        VideoCompareScreen(vm, navigator)
+    }
 }
 
 @Composable
@@ -152,6 +158,10 @@ fun RecreateScreen(vm: RecreateViewModel, navigator: Navigator) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ImportButton("Browse files", "Drive, downloads, SD card", Icons.Rounded.FolderOpen, Modifier.weight(1f), enabled = !busy) { withNotifications { files.launch(arrayOf("video/*")) } }
                     ImportButton("Paste a link", "Direct video URLs", Icons.Rounded.Link, Modifier.weight(1f), enabled = !busy) { urlDialog = true }
+                }
+                Spacer(Modifier.height(10.dp))
+                ImportButton("Find a reference online", "EyeCannndy · Melies · Film Vibes, inside EyeShot", Icons.Rounded.TravelExplore, enabled = !busy) {
+                    navigator.navigate(Route.WebReferences())
                 }
                 if (busy) {
                     Spacer(Modifier.height(12.dp))

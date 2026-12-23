@@ -5,24 +5,18 @@ import android.graphics.Bitmap
 import android.net.Uri
 import com.eyeshot.analysis.frames.AnalysisSize
 import com.eyeshot.analysis.frames.CodecFrameSequence
-import com.eyeshot.analysis.frames.FaceRegionDetector
 import com.eyeshot.analysis.frames.MlShotScaleClassifier
 import com.eyeshot.analysis.frames.RetrieverFrameSource
 import com.eyeshot.analysis.frames.ThumbnailStore
 import com.eyeshot.analysis.frames.VideoProbe
-import com.eyeshot.analysis.movement.AngleEstimator
 import com.eyeshot.analysis.movement.BlockMatchingEstimator
 import com.eyeshot.analysis.movement.Classified
 import com.eyeshot.analysis.movement.CompositionMatcher
-import com.eyeshot.analysis.movement.FramingClassifier
 import com.eyeshot.analysis.movement.GlobalMotionFitter
-import com.eyeshot.analysis.movement.HorizonDetector
-import com.eyeshot.analysis.movement.LightingEstimator
 import com.eyeshot.analysis.movement.MotionEstimator
 import com.eyeshot.analysis.movement.MovementClassifier
 import com.eyeshot.analysis.movement.OpenCvFlowEstimator
 import com.eyeshot.analysis.movement.PairMotion
-import com.eyeshot.analysis.movement.PaletteExtractor
 import com.eyeshot.analysis.movement.TransitionClassifier
 import com.eyeshot.analysis.scene.BoundaryKind
 import com.eyeshot.analysis.scene.BoundaryRefiner
@@ -30,7 +24,6 @@ import com.eyeshot.analysis.scene.DetectorConfig
 import com.eyeshot.analysis.scene.FrameFeatures
 import com.eyeshot.analysis.scene.SceneDetector
 import com.eyeshot.analysis.scene.Segmenter
-import com.eyeshot.analysis.scene.Sharpness
 import com.eyeshot.core.data.toEntity
 import com.eyeshot.core.database.EyeShotDatabase
 import com.eyeshot.domain.model.*
@@ -140,25 +133,19 @@ class ReferenceAnalyzer(
                     if (bmp != null) {
                         try {
                             thumbPath = thumbnails.save(videoId, "shot_${index}_${System.currentTimeMillis()}", bmp)
-                            val face = FaceRegionDetector.largestFace(bmp)
-                            val small = RetrieverFrameSource.bitmapToSample(bmp, repTime, size)
-                            val horizon = HorizonDetector.detect(small)
-                            tilt = horizon?.tiltDegrees
-                            val (centre, edge) = centreEdgeSharpness(small)
-                            framing = ml?.classify(bmp)?.takeIf { it.confidence > 0.5f }
-                                ?.let { Classified(it.framing, (it.confidence * 0.9f), "On-device ML model") }
-                                ?: FramingClassifier.classify(face, centre, edge, horizon)
-                            angle = AngleEstimator.classify(horizon, face)
-                            palette = PaletteExtractor.extract(small)
-                            lighting = LightingEstimator.describe(small, face)
+                            val m = FrameMeasure.measure(bmp, repTime, size, ml)
+                            tilt = m.horizonTiltDeg
+                            framing = m.framing
+                            angle = m.angle
+                            palette = m.palette
+                            lighting = m.lighting
                         } finally { bmp.recycle() }
                     }
 
                     val boundary = seg.boundaryIn
                     val transition = if (boundary == null) Classified(TransitionType.NONE, 1f, "Start")
                     else {
-                        val before = pairs.filter { it.timeUs in (boundary.timeUs - 3 * intervalUs)..boundary.timeUs }
-                        val after = pairs.filter { it.timeUs in boundary.timeUs..(boundary.timeUs + 3 * intervalUs) }
+                        val (before, after) = TransitionClassifier.pairsAround(pairs, boundary.transitionStartUs, boundary.timeUs, 3 * intervalUs)
                         val sim = if (boundary.kind == BoundaryKind.CUT) {
                             val a = src.sample((boundary.transitionStartUs - 1000).coerceAtLeast(0), size)
                             val b = src.sample(boundary.timeUs + 1000, size)
@@ -184,6 +171,9 @@ class ReferenceAnalyzer(
                 }
             } finally { ml?.close() }
 
+            // Report the final progress before marking the video analysed: the worker writes every progress
+            // report as ANALYZING, so a report sent after this point would overwrite the finished status.
+            progress(1f, "Saving shots")
             db.detectedShotDao().replaceForVideo(videoId, shots.map { it.toEntity() })
             val latest = videoDao.get(videoId) ?: return
             videoDao.update(latest.copy(
@@ -191,17 +181,7 @@ class ReferenceAnalyzer(
                 analysisEngine = "$decodeEngine · ${estimator.name} · ${p.analysisQuality.label} sampling" + if (ml != null) " · ML framing" else " · heuristic framing",
                 posterPath = shots.firstOrNull { it.thumbnailPath != null }?.thumbnailPath, analyzedAt = System.currentTimeMillis(),
             ))
-            progress(1f, "Done")
         }
-    }
-
-    private fun centreEdgeSharpness(f: FrameSample): Pair<Double, Double> {
-        fun crop(x0: Int, y0: Int, w: Int, h: Int) = FrameSample(0, w, h, IntArray(w * h) { i -> f.argb[(y0 + i / w) * f.width + x0 + i % w] })
-        val cw = f.width / 3; val ch = f.height / 3
-        val centre = Sharpness.of(crop(cw, ch, cw, ch))
-        val edges = listOf(crop(0, 0, cw, ch), crop(f.width - cw, 0, cw, ch), crop(0, f.height - ch, cw, ch), crop(f.width - cw, f.height - ch, cw, ch))
-            .map { Sharpness.of(it) }.average()
-        return centre to edges
     }
 }
 

@@ -57,6 +57,26 @@ object AngleEstimator {
 
 object TransitionClassifier {
     /**
+     * The motion pairs just before and just after a boundary, within [windowUs]. A pair that spans the
+     * boundary is left out of both: it compares frames from two different shots, so its "motion" is
+     * meaningless and would read as a whip pan or a zoom.
+     *
+     * @param transitionStartUs last frame of the outgoing shot; [transitionEndUs] first frame of the incoming one.
+     */
+    fun pairsAround(
+        pairs: List<PairMotion>,
+        transitionStartUs: Long,
+        transitionEndUs: Long,
+        windowUs: Long,
+    ): Pair<List<PairMotion>, List<PairMotion>> {
+        val tolerance = 1_000L
+        fun startOf(p: PairMotion) = p.timeUs - (p.dtSeconds * 1_000_000).toLong()
+        val before = pairs.filter { it.timeUs <= transitionStartUs + tolerance && it.timeUs >= transitionStartUs - windowUs }
+        val after = pairs.filter { startOf(it) >= transitionEndUs - tolerance && it.timeUs <= transitionEndUs + windowUs }
+        return before to after
+    }
+
+    /**
      * @param before motion of the last pairs before the boundary; [after] of the first pairs after.
      * @param structuralSimilarity edge-layout similarity of the frames on either side (0..1), if known.
      */

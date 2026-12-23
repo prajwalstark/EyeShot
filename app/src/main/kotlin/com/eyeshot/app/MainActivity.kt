@@ -34,6 +34,7 @@ import com.eyeshot.feature.explore.exploreScreen
 import com.eyeshot.feature.home.homeScreen
 import com.eyeshot.feature.projects.projectScreens
 import com.eyeshot.feature.recreate.recreateScreens
+import com.eyeshot.feature.references.referenceScreens
 import com.eyeshot.feature.settings.settingsScreens
 import com.eyeshot.feature.shootmode.shootModeScreen
 import com.eyeshot.feature.shotlibrary.shotLibraryScreens
@@ -124,6 +125,7 @@ fun EyeShotRoot() {
             shootModeScreen(navigator)
             projectScreens(navigator)
             settingsScreens(navigator)
+            referenceScreens(navigator)
         }
     }
 }

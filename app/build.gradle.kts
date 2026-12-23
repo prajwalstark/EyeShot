@@ -85,6 +85,7 @@ dependencies {
     implementation(project(":feature:shootmode"))
     implementation(project(":feature:projects"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:references"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

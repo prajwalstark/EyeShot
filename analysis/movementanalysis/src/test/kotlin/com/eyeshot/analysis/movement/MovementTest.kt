@@ -111,4 +111,22 @@ class MovementTest {
         val plain = TransitionClassifier.classify(com.eyeshot.analysis.scene.BoundaryKind.CUT, listOf(pm(0.0, 0.3)), listOf(pm(0.0, 0.3)), 0.1)
         assertEquals(TransitionType.CUT, plain.value)
     }
+
+    @Test fun `the pair spanning a hard cut is ignored when classifying the transition`() {
+        // Samples every 0.1 s; hard cut between the frames at 2.967 s and 3.000 s (refined to frame accuracy).
+        val step = 100_000L
+        fun pm(endUs: Long, scale: Double) = PairMotion(endUs, step / 1e6, GlobalMotion(0.0, 0.0, scale, 0.0, 0.9, 0.0, 0.0, 0.0, 30), 0.3)
+        val pairs = (1..60).map { i ->
+            val end = i * step
+            // The pair from 2.9 s to 3.0 s compares two unrelated shots: its fitted "scale" is garbage.
+            pm(end, if (end == 3_000_000L) 0.9 else 0.004)
+        }
+        val (before, after) = TransitionClassifier.pairsAround(pairs, transitionStartUs = 2_966_667L, transitionEndUs = 3_000_000L, windowUs = 3 * step)
+        assertTrue(before.isNotEmpty() && after.isNotEmpty())
+        assertTrue(before.none { it.timeUs == 3_000_000L } && after.none { it.timeUs == 3_000_000L })
+        assertEquals(listOf(2_700_000L, 2_800_000L, 2_900_000L), before.map { it.timeUs })
+        assertEquals(listOf(3_100_000L, 3_200_000L, 3_300_000L), after.map { it.timeUs })
+        val r = TransitionClassifier.classify(com.eyeshot.analysis.scene.BoundaryKind.CUT, before, after, 0.1)
+        assertEquals(TransitionType.CUT, r.value)
+    }
 }

@@ -225,11 +225,16 @@ private fun StatusSection(v: ReferenceVideo, vm: ReferenceDetailViewModel, navig
                 color = EyeColors.Danger, action = "Retry", onAction = vm::reanalyze,
             )
             v.status == AnalysisStatus.CANCELLED -> MessageBanner("Analysis was cancelled. Results shown (if any) are from manual edits.", action = "Analyse", onAction = vm::reanalyze)
-            v.status == AnalysisStatus.LINK_ONLY -> MessageBanner(
-                v.errorMessage ?: "This is a saved link only. The platform doesn't allow downloading, so it hasn't been analysed. Import a local copy you're allowed to use to analyse it.",
-                color = EyeColors.Info, icon = Icons.Rounded.Link,
-                action = "Import file", onAction = { navigator.navigate(Route.Recreate) },
-            )
+            v.status == AnalysisStatus.LINK_ONLY -> {
+                // Pages from the reference sites reopen in EyeShot's browser; other links can only be replaced by a local copy.
+                val site = v.sourceUrl?.let { ReferenceSite.forUrl(it) }
+                MessageBanner(
+                    v.errorMessage ?: "This is a saved link only. The platform doesn't allow downloading, so it hasn't been analysed. Import a local copy you're allowed to use to analyse it.",
+                    color = EyeColors.Info, icon = Icons.Rounded.Link,
+                    action = if (site != null) "Open page" else "Import file",
+                    onAction = { navigator.navigate(if (site != null) Route.WebBrowser(site.id, v.sourceUrl) else Route.Recreate) },
+                )
+            }
             v.status == AnalysisStatus.IMPORTED -> MessageBanner("Not analysed yet.", action = "Analyse", onAction = vm::reanalyze)
             v.status == AnalysisStatus.ANALYZED -> Text(
                 "Detected on-device · ${v.analysisEngine ?: ""}. Results are estimates — check low-confidence shots.",

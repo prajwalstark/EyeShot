@@ -63,10 +63,23 @@ class ReferenceVideoRepositoryImpl(
     override suspend fun importUrl(url: String, downloadConsent: Boolean): ImportResult = when (val kind = UrlClassifier.classify(url)) {
         is UrlKind.Invalid -> ImportResult.Failure(kind.reason)
         is UrlKind.Platform -> {
-            val id = dao.insert(base(kind.url, "${kind.platform} reference", ReferenceSource.PLATFORM_LINK, AnalysisStatus.LINK_ONLY))
-            ImportResult.LinkSaved(id,
-                "${kind.platform} doesn't allow third-party apps to download or analyse its videos, so EyeShot saved the link only. " +
-                    "To analyse it, import a copy you're allowed to use (for example your own export or a saved file) from your gallery.")
+            val site = ReferenceSite.forUrl(kind.url)
+            if (site != null) {
+                // A page on one of the reference sites: say what that site actually allows.
+                val note = when (site.downloads) {
+                    SiteDownloads.NONE -> "Saved link to a ${site.displayName} page. ${site.displayName} doesn't offer downloads, so EyeShot " +
+                        "hasn't analysed it. Open the page to watch it, or import your own copy to analyse it."
+                    SiteDownloads.PERSONAL_REFERENCE -> "Saved link to a ${site.displayName} page. ${site.displayName} lets you download short " +
+                        "clips for personal reference: open the page and use its download button, and EyeShot analyses the clip on this phone."
+                }
+                val id = dao.insert(base(kind.url, "${site.displayName} page", ReferenceSource.PLATFORM_LINK, AnalysisStatus.LINK_ONLY).copy(errorMessage = note))
+                ImportResult.LinkSaved(id, note)
+            } else {
+                val id = dao.insert(base(kind.url, "${kind.platform} reference", ReferenceSource.PLATFORM_LINK, AnalysisStatus.LINK_ONLY))
+                ImportResult.LinkSaved(id,
+                    "${kind.platform} doesn't allow third-party apps to download or analyse its videos, so EyeShot saved the link only. " +
+                        "To analyse it, import a copy you're allowed to use (for example your own export or a saved file) from your gallery.")
+            }
         }
         is UrlKind.DirectMedia -> {
             if (!downloadConsent) ImportResult.Failure("Downloading needs your permission. Nothing was downloaded.")

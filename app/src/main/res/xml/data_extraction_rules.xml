@@ -5,8 +5,13 @@
         <exclude domain="file" path="thumbnails/" />
         <exclude domain="file" path="takes/" />
         <exclude domain="file" path="exports/" />
+        <exclude domain="file" path="comparisons/" />
+        <!-- Sign-ins and cookies from the in-app browser stay on this phone. -->
+        <exclude domain="root" path="app_webview/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="imports/" />
+        <exclude domain="file" path="comparisons/" />
+        <exclude domain="root" path="app_webview/" />
     </device-transfer>
 </data-extraction-rules>

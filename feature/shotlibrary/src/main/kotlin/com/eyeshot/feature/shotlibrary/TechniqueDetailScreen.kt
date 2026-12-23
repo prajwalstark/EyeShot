@@ -155,6 +155,29 @@ fun TechniqueDetailScreen(vm: TechniqueViewModel, navigator: Navigator) {
                     }
                 }
             }
+            item {
+                DetailSection("Real film examples", Icons.Rounded.Movie) {
+                    Text(
+                        "Watch it in real films on these sites, then tap Recreate on the page to plan it with your camera.",
+                        style = MaterialTheme.typography.bodySmall, color = EyeColors.Muted,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    com.eyeshot.domain.usecase.ReferenceSiteLinks.forTechnique(technique).forEach { link ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                .clickable { navigator.navigate(Route.WebBrowser(link.site.id, link.url, technique.id)) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(if (link.specific) Icons.Rounded.PlayCircle else Icons.Rounded.Search, null, tint = EyeColors.Amber, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(link.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            Icon(Icons.Rounded.ChevronRight, null, tint = EyeColors.Faint)
+                        }
+                    }
+                    TextButton({ navigator.navigate(Route.WebReferences(technique.id)) }) { Text("About these sites") }
+                }
+            }
             item { DetailSection("Framing", Icons.Rounded.CropFree) { Text(technique.recommendedFraming, style = MaterialTheme.typography.bodyMedium) } }
             item { DetailSection("Subject position", Icons.Rounded.Person) { Text(technique.subjectPositioning, style = MaterialTheme.typography.bodyMedium) } }
             item { DetailSection("How to shoot it", Icons.Rounded.FormatListNumbered) { technique.instructions.forEachIndexed { i, s -> NumberedStep(i + 1, s) } } }

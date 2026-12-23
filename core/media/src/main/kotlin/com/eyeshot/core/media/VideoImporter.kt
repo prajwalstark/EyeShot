@@ -35,7 +35,9 @@ class VideoImporter(private val context: Context) {
             // Access may expire after the app restarts; analyse now and keep thumbnails.
             return@withContext ImportedFile(uri, name, size, mime, copied = false)
         }
-        val target = File(importDir, "${System.currentTimeMillis()}_${name.replace(Regex("[^A-Za-z0-9._-]"), "_")}")
+        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val ext = mime?.substringAfter("video/", "")?.takeIf { it.isNotBlank() && it.length <= 4 } ?: "mp4"
+        val target = File(importDir, "${System.currentTimeMillis()}_" + if ('.' in safe) safe else "$safe.$ext")
         resolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
             ?: throw IOException("Couldn't open the selected video.")
         ImportedFile(Uri.fromFile(target), name, target.length(), mime, copied = true)
@@ -52,7 +54,22 @@ class VideoImporter(private val context: Context) {
                 }
             }
         }
-        return name to size
+        return readableName(name, uri.path) to size
+    }
+
+    companion object {
+        const val MAX_COPY_BYTES = 300L shl 20
+        const val MAX_DOWNLOAD_BYTES = 500L shl 20
+
+        /**
+         * The Android photo picker hides real file names and reports "<media id>.<ext>" (for example "1185.mp4").
+         * Show "Gallery video · 18 Dec 14:06" instead; the user can rename it.
+         */
+        fun readableName(reported: String, uriPath: String?, now: java.util.Date = java.util.Date()): String {
+            val pickerId = Regex("""\d+\.[A-Za-z0-9]{2,4}""").matches(reported) && uriPath?.contains("picker") == true
+            if (!pickerId) return reported
+            return "Gallery video · " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(now)
+        }
     }
 
     /** Downloads a direct video link into app storage. Only call after explicit user consent. */
@@ -95,8 +112,4 @@ class VideoImporter(private val context: Context) {
 
     fun importsSizeBytes(): Long = importDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
-    companion object {
-        const val MAX_COPY_BYTES = 300L shl 20
-        const val MAX_DOWNLOAD_BYTES = 500L shl 20
-    }
 }

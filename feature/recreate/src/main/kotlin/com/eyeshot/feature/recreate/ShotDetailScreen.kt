@@ -85,6 +85,9 @@ fun ShotDetailScreen(vm: ShotDetailViewModel, navigator: Navigator) {
                 Button({ navigator.navigate(Route.ShootMode(shotId = s.id)) }, Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.CenterFocusStrong, null); Spacer(Modifier.width(8.dp)); Text("Recreate in Shoot Mode")
                 }
+                OutlinedButton({ navigator.navigate(Route.VideoCompare(shotId = s.id)) }, Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.Compare, null); Spacer(Modifier.width(8.dp)); Text("Compare my take")
+                }
             }
             item {
                 GlassCard(Modifier.fillMaxWidth()) {

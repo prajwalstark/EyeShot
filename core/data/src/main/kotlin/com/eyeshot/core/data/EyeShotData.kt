@@ -34,6 +34,7 @@ class EyeShotData private constructor(context: Context) : AppGraph {
     override val shots = ShotRepositoryImpl(app, db, thumbnailStore)
     override val projects = ProjectRepositoryImpl(app, db)
     override val devices = DeviceIntegrationManager(app)
+    override val comparisons = ComparisonRepositoryImpl(app, importer, thumbnailStore, prefsImpl)
     override val storage: StorageRepository = object : StorageRepository {
         override suspend fun cacheSizeBytes(): Long = withContext(Dispatchers.IO) {
             thumbnailStore.sizeBytes() + importer.importsSizeBytes() + app.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }

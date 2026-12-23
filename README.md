@@ -27,6 +27,19 @@ Shoot Mode.
   - The built-in sample project is labelled as sample data everywhere it appears.
   - If analysis fails, the error is shown and no shots are made up.
   - Links to social platforms are saved as links only: they are never downloaded or analysed.
+- **Web references.** Watch real film examples on [EyeCannndy](https://eyecannndy.com/),
+  [Melies](https://melies.co/cinematic-techniques) and [Film Vibes](https://filmvibes.io/) in an
+  in-app browser, from the site list or from any technique.
+  - *Recreate this shot* matches the page to a technique and plans it for your camera: gear fit,
+    settings and steps. It then opens Shoot Mode and saves the page link with the shot.
+  - The clip on the page is not analysed, and the app says so. EyeCannndy and Melies are watch-only.
+    A clip you download from Film Vibes can be analysed on the phone, for personal reference.
+- **Compare my take.** Pick the video you recorded. EyeShot measures it on the phone and compares
+  movement, speed, steadiness, framing, angle, horizon, length, exposure and colour.
+  - It plays the original and your take side by side, gives a match score and lists what to change
+    next time, for the camera you selected.
+  - Without an analysed original clip, the take is compared with what the technique calls for, and
+    the screen says so. Anything that can't be measured is marked "unclear" and is not scored.
 - **Shot library.** 42 techniques: 11 movements, 8 angles, 8 framings, 7 transitions and 8 styles.
   - Each one has a looping procedural preview and an animated movement diagram.
   - Each one covers framing, subject position, step-by-step instructions, settings, common mistakes
@@ -179,7 +192,7 @@ camera/integration       Device adapter layer, DJI R SDK BLE protocol (frames, C
 analysis/framedetection  MediaCodec/MediaMetadataRetriever frame reading, face detection, optional LiteRT model hook, thumbnail cache
 analysis/scenedetection  Frame features, twin-comparison cut/fade/dissolve detector, boundary refinement
 analysis/movementanalysis Block matching + OpenCV optical flow, global-motion fit, movement/framing/angle/transition classifiers, palette, lighting, composition match
-feature/*                home, explore, shotlibrary, recreate, shootmode, projects, settings
+feature/*                home, explore, shotlibrary, recreate, references, shootmode, projects, settings
 ```
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers, the data flow and the analysis
@@ -188,8 +201,11 @@ pipeline. It also notes the one deviation from the suggested structure: the adde
 ## Privacy
 
 - Videos are analysed on the device. EyeShot has no backend and uploads nothing.
-- The app uses the network for one thing only: downloading a direct video link you pasted, after you
-  tick a consent box. The limit is 500 MB.
+- The app uses the network for two things only:
+  - downloading a direct video link you pasted, after you tick a consent box (limit 500 MB);
+  - the in-app browser for the three reference sites, when you open it. Those sites see your visit as
+    in any browser. Downloads there also ask first.
+- Takes you compare are measured on the phone and never uploaded.
 - Imported files are copied into app storage only when they can't be kept by reference. You can
   delete them with the reference.
 - Camera, Bluetooth and notification permissions are requested only when a feature needs them.

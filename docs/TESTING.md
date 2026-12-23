@@ -14,14 +14,17 @@ Every suite runs on the JVM. No device or emulator is needed.
 |---|---|---|
 | `domain:usecases` | `CameraSettingsEngineTest` (13) | Shutter follows 180° (24→1/50, 30→1/60, 60→1/120). ND is chosen before ISO. If the strongest ND is not enough, the shutter is raised and the user is told (Action 5 Pro in bright sun: ND32 → 1/125). Low light opens to 1/fps before pushing ISO. Flicker-safe shutter at 50/60 Hz. Slow-motion mode is flagged. The settings model has no aperture field. |
 | `domain:usecases` | `ShotGuidanceTest` (5) | Distance estimates from FOV and framing. Focus warnings below minimum focus distance. Camera height per angle. Checklist generation. |
+| `domain:usecases` | `WebReferencesTest` (10) | Links into the three reference sites, matching a page to a technique, and gear-fit advice. |
+| `domain:usecases` | `TakeComparatorTest` (11) | Take versus original: matches, misses, opposite direction, speed, unclear readings left unscored, and suggestions that fit the selected camera and never suggest changing aperture. |
 | `analysis:scenedetection` | `SceneDetectorTest` (7) | On synthetic frame sequences: hard cuts are found, pans give no false cuts, fades and dissolves are detected, segmenting works, boundaries are refined by bisection, and the sensitivity setting behaves as expected. |
-| `analysis:movementanalysis` | `MovementTest` (12) + `ParallaxTest` (1) | Synthetic pans and tilts are classified with the correct direction (content moving right means the camera pans left), as are zoom and dolly, roll, handheld jitter, static shots and parallax versus flat pans. Also covers Hough horizon tilt, framing from face size, whip-pan transitions, palette extraction and composition matching. The scene tests run here too. |
+| `analysis:movementanalysis` | `MovementTest` (13) + `TakeWindowTest` (5) + `ParallaxTest` (1) | Synthetic pans and tilts are classified with the correct direction (content moving right means the camera pans left), as are zoom and dolly, roll, handheld jitter, static shots and parallax versus flat pans. Also covers Hough horizon tilt, framing from face size, whip-pan transitions, palette extraction and composition matching. The scene tests run here too. `TakeWindowTest` checks that still handles before and after a move are left out when a take is measured. |
 | `camera:integration` | `DjiProtocolTest` (7) + `AdvertisementFilterTest` (1) | The frame encoder reproduces **DJI's official example frame byte-for-byte**, with CRC16 0xEE57 and CRC32 0xD0E1FAF4. Also covers the decoder, stream reassembly, connection, record, mode and subscription payloads, status push parsing, and the advertisement filter (AA 08 FA). |
+| `core:media` | `ReadableNameTest` (2) | Imported videos get a readable name instead of a bare media id. |
 | `core:media` | `UrlClassifierTest` (3) | Platform links (YouTube, Instagram, TikTok, Vimeo and others) are classified as link-only. Direct media files are recognised, and invalid URLs are rejected. |
 | `core:data` | `RepositoryIntegrationTest` (1, Robolectric) | Runs against the **real Room database and DataStore**: catalogue seeding (42 techniques), search, platform link → LINK_ONLY with no shots, direct download refused without consent, split/move/merge of cuts with correct origins and indexes, project from video, reorder, progress counts, saved settings, checklist persistence, CSV/Markdown export (and that it lists no aperture setting), preferences round-trip, and that deleting a reference removes its shots. |
-| `app` | `ScreenRenderTest` (9, Robolectric + Roborazzi) | Launches the **real `MainActivity`** on the JVM with native graphics and renders Home, Explore, Recreate, Projects, Settings, technique detail, the camera settings calculator, the sample project, Shoot Mode and the sample reference breakdown. It asserts that key content is present, for example that aperture is shown only as "fixed on this camera" and that sample data is labelled. PNGs are written to `docs/screenshots/`. |
+| `app` | `ScreenRenderTest` (12, Robolectric + Roborazzi) | Launches the **real `MainActivity`** on the JVM with native graphics and renders Home, Explore, Recreate, Projects, Settings, technique detail, the camera settings calculator, the sample project, Shoot Mode, the sample reference breakdown, the web reference list and a take comparison (with test measurements). It also opens the Recreate sheet and checks its text, but can't draw it. It asserts that key content is present, for example that aperture is shown only as "fixed on this camera" and that sample data is labelled. PNGs are written to `docs/screenshots/`. |
 
-There are 59 distinct tests. The last full run passed all of them.
+There are 91 distinct tests. The last full run passed all of them.
 
 Run lint across all modules:
 
@@ -69,7 +72,11 @@ following paths compile and pass lint, but they have **not been run on Android h
 5. Photo Picker and SAF import, persisted URI permissions, the consented HTTP download, PDF export
    and the FileProvider share sheet.
 6. TextToSpeech voice guidance and haptics.
-7. Release (R8-minified) behaviour. Keep rules for OpenCV, LiteRT, serialization and navigation
+7. **Web references:** whether the three sites load and play in the in-app browser, and Film Vibes
+   downloads.
+8. **Compare my take** with real footage: measuring a recorded clip, and playing both videos together.
+   The comparison rules are unit-tested on made-up measurements only.
+9. Release (R8-minified) behaviour. Keep rules for OpenCV, LiteRT, serialization and navigation
    routes are in `app/proguard-rules.pro`.
 
 ## Manual test plan (on a device)

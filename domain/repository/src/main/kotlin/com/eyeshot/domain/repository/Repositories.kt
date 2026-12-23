@@ -85,6 +85,18 @@ interface ProjectRepository {
     suspend fun export(projectId: Long, format: ExportFormat): Result<String>
 }
 
+interface ComparisonRepository {
+    /**
+     * Measures a recorded take (picked by the user) as one shot, with the same on-device analysis as references.
+     * [moving] and [originalDurationMs] describe the shot it recreates and only decide which section is measured.
+     * Fails with a message for the user; never returns made-up values.
+     */
+    suspend fun measureTake(uri: String, moving: Boolean, originalDurationMs: Long?, progress: suspend (Float, String) -> Unit): Result<MeasuredTake>
+    /** The last take measured for [key], e.g. "item_12", "shot_5" or "technique_pan". Comparisons are recomputed from it. */
+    suspend fun latestTake(key: String): MeasuredTake?
+    suspend fun saveTake(key: String, take: MeasuredTake)
+}
+
 interface PreferencesRepository {
     val preferences: Flow<UserPreferences>
     suspend fun update(transform: (UserPreferences) -> UserPreferences)
@@ -116,6 +128,7 @@ interface AppGraph {
     val preferences: PreferencesRepository
     val storage: StorageRepository
     val devices: DeviceIntegrationRepository
+    val comparisons: ComparisonRepository
 }
 
 interface AppGraphProvider {

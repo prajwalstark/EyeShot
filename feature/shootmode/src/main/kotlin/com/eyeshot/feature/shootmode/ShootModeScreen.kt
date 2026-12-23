@@ -154,6 +154,16 @@ fun ShootModeScreen(vm: ShootModeViewModel, navigator: Navigator) {
                     Text(target?.title ?: "Shoot Mode", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(target?.subtitle ?: "", style = MaterialTheme.typography.bodySmall, color = EyeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                // After recording on the camera: compare the video with what was being recreated.
+                target?.takeIf { it.shot != null || it.technique != null }?.let { t ->
+                    IconButton({
+                        navigator.navigate(when {
+                            t.itemId != null -> Route.VideoCompare(itemId = t.itemId)
+                            t.shot != null -> Route.VideoCompare(shotId = t.shot.id)
+                            else -> Route.VideoCompare(techniqueId = t.technique?.id)
+                        })
+                    }) { Icon(Icons.Rounded.Compare, "Compare my take") }
+                }
                 DeviceChip(device, onRecord = vm::setRecording, onOpen = { navigator.navigate(Route.DeviceIntegration) })
             }
             if (target?.isSample == true) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { SampleDataBanner(text = "Sample data — this reference was written as an example, not detected from a video.") }

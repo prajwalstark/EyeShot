@@ -38,6 +38,13 @@ sealed interface Route {
     @Serializable data class ShotListItemDetail(val itemId: Long) : Route
     @Serializable data class TakeCompare(val itemId: Long) : Route
 
+    /** Reference websites with technique examples; [techniqueId] shows that technique's pages first. */
+    @Serializable data class WebReferences(val techniqueId: String? = null) : Route
+    /** In-app browser for one reference site, optionally at a specific page; [techniqueId] is the technique the user was looking for. */
+    @Serializable data class WebBrowser(val siteId: String, val url: String? = null, val techniqueId: String? = null) : Route
+    /** Compare a recorded take video with a reference shot, a shot-list item or a technique. */
+    @Serializable data class VideoCompare(val itemId: Long? = null, val shotId: Long? = null, val techniqueId: String? = null) : Route
+
     @Serializable data class CameraSettings(val cameraId: String? = null) : Route
     @Serializable data object DeviceIntegration : Route
 }

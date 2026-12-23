@@ -125,6 +125,18 @@ fun ItemDetailScreen(vm: ItemDetailViewModel, navigator: Navigator) {
                     }
                 }
             }
+            if (it.detectedShotId != null || it.techniqueId != null) item {
+                GlassCard(Modifier.fillMaxWidth(), onClick = { navigator.navigate(Route.VideoCompare(itemId = it.id)) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Compare, null, tint = EyeColors.Amber)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Compare my take", style = MaterialTheme.typography.titleSmall)
+                            Text("Pick the video you recorded and see what to change next time", style = MaterialTheme.typography.bodySmall, color = EyeColors.Muted)
+                        }
+                    }
+                }
+            }
             it.lastTakePath?.let { take ->
                 item {
                     GlassCard(Modifier.fillMaxWidth(), onClick = { navigator.navigate(Route.TakeCompare(it.id)) }) {

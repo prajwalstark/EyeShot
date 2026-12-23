@@ -5,12 +5,16 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.eyeshot.domain.model.*
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -99,5 +103,50 @@ class ScreenRenderTest {
         compose.onNodeWithText("Sample: Coastal Morning B-Roll").performClick(); settle(); waitForText("6 shots")
         compose.onAllNodesWithText("Sample data", substring = true)[0].assertExists()
         shot("10_reference_breakdown")
+    }
+
+    @Test fun webReferences() {
+        settle(); tab("Explore").performClick(); settle(); waitForText("Real film examples")
+        compose.onNodeWithText("Real film examples").performClick(); settle(); waitForText("EyeCannndy")
+        listOf("EyeCannndy", "Melies").forEach { compose.onNodeWithText(it).assertExists() }
+        shot("11_web_references")
+    }
+
+    @Test fun recreateSheetFromAReferencePage() {
+        settle(); tab("Explore").performClick(); settle(); waitForText("Dolly In")
+        compose.onNodeWithText("Dolly In").performClick(); settle(); waitForText("Real film examples")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("on EyeCannndy", substring = true))
+        compose.onAllNodesWithText("on EyeCannndy", substring = true)[0].performClick(); settle(); waitForText("Recreate this shot")
+        compose.onNodeWithText("Recreate this shot", useUnmergedTree = true).performClick(); settle(); waitForText("Your camera")
+        compose.onNodeWithText("Recreate with my gear").assertExists()
+        // The clip on the page is never presented as analysed.
+        compose.onNodeWithText("It hasn't analysed the clip", substring = true).assertExists()
+        // No screenshot: Robolectric doesn't draw the sheet's separate window.
+    }
+
+    @Test fun compareATakeWithATechnique() {
+        val graph = (compose.activity.application as EyeShotApp).appGraph
+        // A take that stood still instead of moving in, measured earlier.
+        kotlinx.coroutines.runBlocking {
+            graph.comparisons.saveTake("technique_dolly_in", MeasuredTake(
+                uri = "file:///missing.mp4", name = "DJI_0042.MP4",
+                profile = ShotProfile(9_000, CameraMovement.STATIC, 0.8f, emptyList(), MotionStats(jitter = 0.014, horizonTiltDeg = 6.0),
+                    Framing.MEDIUM, 0.6f, CameraAngle.EYE_LEVEL, 0.6f, listOf(0xFF808080.toInt())),
+                thumbnailPath = null, windowStartMs = 0, windowEndMs = 9_000, engine = "test data", measuredAt = 0,
+            ))
+        }
+        settle(); tab("Explore").performClick(); settle(); waitForText("Dolly In")
+        compose.onNodeWithText("Dolly In").performClick(); settle(); waitForText("Shoot this")
+        compose.onNodeWithText("Shoot this").performClick(); settle(); waitForText("Ghost overlay")
+        repeat(100) {
+            if (compose.onAllNodesWithContentDescription("Compare my take").fetchSemanticsNodes().isEmpty()) { compose.mainClock.advanceTimeBy(100); Thread.sleep(50) }
+        }
+        compose.onNodeWithContentDescription("Compare my take").performClick(); settle(); waitForText("What to change next time")
+        // Without an original clip the screen says so.
+        compose.onNodeWithText("There's no original clip on this phone", substring = true).assertExists()
+        shot("12_compare_take")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("What to change next time"))
+        compose.onNodeWithText("Match the move: Dolly In").assertExists()
+        compose.onNodeWithText("Level the horizon").assertExists()
     }
 }

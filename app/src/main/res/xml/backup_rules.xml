@@ -5,4 +5,7 @@
     <exclude domain="file" path="thumbnails/" />
     <exclude domain="file" path="takes/" />
     <exclude domain="file" path="exports/" />
+    <exclude domain="file" path="comparisons/" />
+    <!-- Sign-ins and cookies from the in-app browser stay on this phone. -->
+    <exclude domain="root" path="app_webview/" />
 </full-backup-content>
